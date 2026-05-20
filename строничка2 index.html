@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>НМТ Підготовка 🌸</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: Georgia, serif; background: linear-gradient(135deg,#fff0f7,#fce4f0,#f8d7ea); min-height: 100vh; }
+  ::-webkit-scrollbar { width: 6px; } 
+  ::-webkit-scrollbar-thumb { background: #f48fb1; border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useEffect, useCallback } = React;
+
+const SUBJECTS = {
+  math:    { name:"Математика",      emoji:"📐", color:"#e91e8c", light:"#fce4f3" },
+  ukr:     { name:"Українська мова", emoji:"✍️", color:"#d63384", light:"#fde8f4" },
+  history: { name:"Історія України", emoji:"📜", color:"#c2185b", light:"#fce4ec" },
+  english: { name:"Англійська мова", emoji:"🌐", color:"#ad1457", light:"#fce4ec" },
+};
+
+const WEEK_SCHEDULE = {
+  0: { label:"Понеділок", main:[
+    { subject:"math",    topic:"Алгебра: рівняння і нерівності",   id:"mon-1" },
+    { subject:"ukr",     topic:"Повторення: орфографія",             id:"mon-2", isReview:true },
+  ]},
+  1: { label:"Вівторок", main:[
+    { subject:"history", topic:"Стародавня Русь та Київська держава",id:"tue-1" },
+    { subject:"english", topic:"Повторення: граматика (часи)",       id:"tue-2", isReview:true },
+  ]},
+  2: { label:"Середа", main:[
+    { subject:"ukr",     topic:"Синтаксис: складні речення",         id:"wed-1" },
+    { subject:"history", topic:"Повторення: козацька доба",           id:"wed-2", isReview:true },
+  ]},
+  3: { label:"Четвер", main:[
+    { subject:"english", topic:"Reading Comprehension + Vocabulary",  id:"thu-1" },
+    { subject:"math",    topic:"Повторення: геометрія",               id:"thu-2", isReview:true },
+  ]},
+  4: { label:"П'ятниця", main:[
+    { subject:"ukr",     topic:"Лексикологія та фразеологія",         id:"fri-1" },
+    { subject:"english", topic:"Повторення: лексика та письмо",       id:"fri-2", isReview:true },
+  ]},
+  5: { label:"Субота", main:[
+    { subject:"english", topic:"Writing & Use of English",            id:"sat-1" },
+    { subject:"math",    topic:"Статистика і теорія ймовірностей",    id:"sat-2" },
+    { subject:"history", topic:"Повторення: Україна у XX ст.",         id:"sat-3", isReview:true },
+    { subject:"ukr",     topic:"Повторення: морфологія",              id:"sat-4", isReview:true },
+  ]},
+  6: { label:"Неділя", main:[
+    { subject:"english", topic:"Тематичний тест — Англійська",        id:"sun-1" },
+    { subject:"history", topic:"Новітня Україна: незалежність",       id:"sun-2" },
+    { subject:"math",    topic:"Повторення: алгебра та аналіз",       id:"sun-3", isReview:true },
+  ]},
+};
+
+const RESOURCES = {
+  math:[
+    { title:"НМТ Математика — Освіта.ua",  url:"https://osvita.ua/test/math/",               type:"test" },
+    { title:"ЗНО Онлайн — Математика",     url:"https://zno.osvita.ua/mathematics/",         type:"test" },
+    { title:"На урок — тести з математики",url:"https://naurok.com.ua/test/matematika",      type:"test" },
+  ],
+  ukr:[
+    { title:"Українська мова — ЗНО Онлайн",url:"https://zno.osvita.ua/ukrainian/",          type:"test" },
+    { title:"НМТ Укр. мова — Освіта.ua",   url:"https://osvita.ua/test/ukr_lang/",          type:"test" },
+    { title:"Правопис онлайн",             url:"https://pravopys.net/",                     type:"resource" },
+    { title:"На урок — Українська мова",   url:"https://naurok.com.ua/test/ukrainska-mova", type:"test" },
+  ],
+  history:[
+    { title:"Історія України — ЗНО Онлайн",url:"https://zno.osvita.ua/history/",           type:"test" },
+    { title:"НМТ Історія — Освіта.ua",     url:"https://osvita.ua/test/history/",           type:"test" },
+    { title:"Хронологія подій — istukr.com",url:"https://www.istukr.com/",                 type:"resource" },
+    { title:"На урок — Тести Історія",     url:"https://naurok.com.ua/test/istoriya-ukrayini",type:"test"},
+  ],
+  english:[
+    { title:"Англійська — ЗНО Онлайн",        url:"https://zno.osvita.ua/english/",              type:"test" },
+    { title:"НМТ Англійська — Освіта.ua",      url:"https://osvita.ua/test/eng/",                type:"test" },
+    { title:"British Council — Practice Tests",url:"https://learnenglish.britishcouncil.org/",   type:"resource" },
+    { title:"Grammarly Grammar Guide",         url:"https://www.grammarly.com/blog/category/handbook/",type:"resource"},
+  ],
+};
+
+const COURSE_PROGRAM = [
+  { subject:"math", weeks:[
+    { week:1, topics:["Числа і вирази","Рівняння та нерівності"] },
+    { week:2, topics:["Функції та їх графіки","Тригонометрія"] },
+    { week:3, topics:["Похідна та інтеграл","Геометрія (планіметрія)"] },
+    { week:4, topics:["Стереометрія","Статистика і ймовірності"] },
+    { week:5, topics:["🔁 Тематичний тест — Математика повний"] },
+  ]},
+  { subject:"ukr", weeks:[
+    { week:1, topics:["Орфографія та пунктуація","Морфологія"] },
+    { week:2, topics:["Синтаксис","Лексикологія"] },
+    { week:3, topics:["Фразеологія","Стилістика"] },
+    { week:4, topics:["Текст і мовлення","Складні випадки правопису"] },
+    { week:5, topics:["🔁 Тематичний тест — Українська мова повний"] },
+  ]},
+  { subject:"history", weeks:[
+    { week:1, topics:["Давня Україна та Русь","Козацька держава"] },
+    { week:2, topics:["Українські землі у XVIII–XIX ст.","Культура і суспільство"] },
+    { week:3, topics:["Україна у 1917–1945 рр.","Культурні процеси"] },
+    { week:4, topics:["Україна у 1945–1991 рр.","Незалежна Україна"] },
+    { week:5, topics:["🔁 Тематичний тест — Історія повний"] },
+  ]},
+  { subject:"english", weeks:[
+    { week:1, topics:["Grammar: Tenses & Voice","Vocabulary: Topics A–G"] },
+    { week:2, topics:["Reading Comprehension","Use of English"] },
+    { week:3, topics:["Listening strategies","Writing: essays & letters"] },
+    { week:4, topics:["Speaking topics","Advanced Vocabulary"] },
+    { week:5, topics:["🔁 Тематичний тест — Англійська повний"] },
+  ]},
+];
+
+const getDayOfWeek = (date) => { const d = new Date(date); return (d.getDay()+6)%7; };
+
+function App() {
+  const [activeTab, setActiveTab] = useState("today");
+  const [completedTasks, setCompletedTasks] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("nmt_completed")||"{}"); } catch { return {}; }
+  });
+  const [postponed, setPostponed] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("nmt_postponed")||"{}"); } catch { return {}; }
+  });
+  const [resources, setResources] = useState(() => {
+    try { return JSON.parse(localStorage.getItem("nmt_resources")||"{}"); } catch { return {}; }
+  });
+  const [expandedTask, setExpandedTask] = useState(null);
+  const [newResource, setNewResource] = useState({ title:"", url:"" });
+  const [showAddResource, setShowAddResource] = useState(null);
+  const [reminderSet, setReminderSet] = useState(false);
+
+  const today = new Date();
+  const todayDow = getDayOfWeek(today);
+  const todayKey = today.toISOString().split("T")[0];
+
+  useEffect(() => { try { localStorage.setItem("nmt_completed", JSON.stringify(completedTasks)); } catch {} }, [completedTasks]);
+  useEffect(() => { try { localStorage.setItem("nmt_postponed", JSON.stringify(postponed)); } catch {} }, [postponed]);
+  useEffect(() => { try { localStorage.setItem("nmt_resources", JSON.stringify(resources)); } catch {} }, [resources]);
+
+  const getTaskKey = (taskId, dateKey) => `${taskId}__${dateKey}`;
+  const isComplete = (taskId, dateKey=todayKey) => !!completedTasks[getTaskKey(taskId, dateKey)];
+  
+  const toggleComplete = (taskId, dateKey=todayKey) => {
+    const k = getTaskKey(taskId, dateKey);
+    setCompletedTasks(prev => ({ ...prev, [k]: !prev[k] }));
+  };
+
+  const postponeTask = (task) => {
+    const tomorrow = new Date(today);
+    tomorrow.setDate(tomorrow.getDate()+1);
+    const tKey = tomorrow.toISOString().split("T")[0];
+    setPostponed(prev => {
+      const arr = prev[tKey]||[];
+      if (!arr.find(t => t.id===task.id)) return { ...prev, [tKey]: [...arr, {...task, postponedFrom:todayKey}] };
+      return prev;
+    });
+  };
+
+  const addResource = (taskId) => {
+    if (!newResource.title || !newResource.url) return;
+    setResources(prev => {
+      const arr = prev[taskId]||[];
+      return { ...prev, [taskId]: [...arr, {...newResource, id:Date.now(), type:"custom"}] };
+    });
+    setNewResource({ title:"", url:"" });
+    setShowAddResource(null);
+  };
+
+  // --- ЛОГІКА ФІЛЬТРАЦІЇ ПЕРЕНЕСЕНИХ ЗАВДАНЬ ---
+  const todaySchedule = WEEK_SCHEDULE[todayDow];
+  const todayPostponed = postponed[todayKey]||[];
+
+  // Знаходимо ID всіх завдань, які були перенесені на майбутні дати
+  const forwardPostponedIds = Object.entries(postponed).reduce((acc, [dateKey, list]) => {
+    list.forEach(t => {
+      if (t.postponedFrom) acc.add(t.id);
+    });
+    return acc;
+  }, new Set());
+
+  // Прибираємо з основного розкладу ті завдання, які ми перенесли
+  const filteredTodayMain = (todaySchedule?.main||[]).filter(t => !forwardPostponedIds.has(t.id));
+
+  // Формуємо фінальний список завдань на сьогодні
+  const allTodayTasks = [...filteredTodayMain, ...todayPostponed];
+  const todayDone = allTodayTasks.filter(t => isComplete(t.id)).length;
+  // --------------------------------------------
+
+  const calDays = Array.from({length:14}, (_,i) => {
+    const d = new Date(today); d.setDate(d.getDate()-13+i);
+    const k = d.toISOString().split("T")[0];
+    const dow = getDayOfWeek(d);
+    const tasks = WEEK_SCHEDULE[dow]?.main||[];
+    const done = tasks.filter(t => isComplete(t.id, k)).length;
+    return { date:d, key:k, tasks, done, label:d.getDate() };
+  });
+
+  const S = {
+    app:{ minHeight:"100vh", background:"linear-gradient(135deg,#fff0f7 0%,#fce4f0 40%,#f8d7ea 100%)", fontFamily:"Georgia,serif", color:"#3d0028" },
+    header:{ background:"linear-gradient(135deg,#e91e8c,#c2185b)", padding:"20px 16px 0", boxShadow:"0 4px 20px rgba(233,30,140,0.3)" },
+    tabs:{ display:"flex", gap:0, marginTop:16, overflowX:"auto" },
+    tab:(a)=>({ padding:"10px 14px", background:a?"#fff":"transparent", color:a?"#c2185b":"rgba(255,255,255,0.8)", border:"none", borderRadius:"12px 12px 0 0", fontFamily:"inherit", fontSize:"13px", fontWeight:a?"bold":"normal", cursor:"pointer", whiteSpace:"nowrap" }),
+    content:{ padding:"16px" },
+    card:{ background:"#fff", borderRadius:16, padding:"16px", marginBottom:12, boxShadow:"0 2px 12px rgba(233,30,140,0.1)", border:"1px solid #fce4ec" },
+    taskCard:(sub,done)=>({ background:done?"#f9fbe7":SUBJECTS[sub]?.light||"#fce4ec", borderRadius:12, padding:"14px", marginBottom:10, border:`1.5px solid ${done?"#c5e1a5":(SUBJECTS[sub]?.color+"44")||"#fce4ec"}` }),
+    badge:(sub)=>({ display:"inline-flex", alignItems:"center", gap:4, background:SUBJECTS[sub]?.color||"#e91e8c", color:"#fff", borderRadius:20, padding:"3px 10px", fontSize:"11px", fontWeight:"bold", marginBottom:6 }),
+    reviewBadge:{ display:"inline-flex", alignItems:"center", gap:4, background:"#ff80ab", color:"#fff", borderRadius:20, padding:"3px 10px", fontSize:"10px", marginLeft:6 },
+    btn:(color="#e91e8c")=>({ background:color, color:"#fff", border:"none", borderRadius:8, padding:"6px 14px", fontSize:"12px", cursor:"pointer", fontFamily:"inherit" }),
+    outlineBtn:{ background:"transparent", color:"#c2185b", border:"1px solid #c2185b", borderRadius:8, padding:"5px 12px", fontSize:"12px", cursor:"pointer", fontFamily:"inherit" },
+    progressBar:{ height:8, background:"#fce4ec", borderRadius:4, overflow:"hidden", margin:"8px 0" },
+    progressFill:(pct)=>({ height:"100%", width:`${pct}%`, background:"linear-gradient(90deg,#e91e8c,#ff80ab)", borderRadius:4, transition:"width 0.5s ease" }),
+    input:{ border:"1px solid #f48fb1", borderRadius:8, padding:"8px 12px", fontSize:"13px", width:"100%", marginBottom:8, fontFamily:"inherit", outline:"none" },
+    sectionTitle:{ fontSize:"16px", fontWeight:"bold", color:"#c2185b", marginBottom:12, display:"flex", alignItems:"center", gap:6 },
+  };
+
+  const renderTaskCard = (task, dateKey=todayKey) => {
+    const done = isComplete(task.id, dateKey);
+    const taskResources = [...(RESOURCES[task.subject]||[]), ...(resources[task.id]||[])];
+    const expanded = expandedTask === task.id;
+    return (
+      <div key={task.id} style={S.taskCard(task.subject, done)}>
+        <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start" }}>
+          <div style={{ flex:1 }}>
+            <span style={S.badge(task.subject)}>{SUBJECTS[task.subject]?.emoji} {SUBJECTS[task.subject]?.name}</span>
+            {task.isReview && <span style={S.reviewBadge}>🔁 Повторення</span>}
+            {task.postponedFrom && <span style={{...S.reviewBadge, background:"#ff6090"}}>⏭ Перенесено</span>}
+            <div style={{ fontSize:"14px", fontWeight:"bold", marginTop:4, color:done?"#558b2f":"#3d0028" }}>
+              {done?"✅ ":""}{task.topic}
+            </div>
+          </div>
+          <div style={{ display:"flex", flexDirection:"column", gap:4, marginLeft:8 }}>
+            <button style={S.btn(done?"#81c784":"#e91e8c")} onClick={()=>toggleComplete(task.id, dateKey)}>
+              {done?"Скасувати":"Готово"}
+            </button>
+            {!done && dateKey===todayKey && (
+              <button style={S.outlineBtn} onClick={()=>postponeTask(task)}>⏭ Перенести</button>
+            )}
+          </div>
+        </div>
+        <div style={{ marginTop:8, display:"flex", gap:8 }}>
+          <button style={{...S.outlineBtn, fontSize:"11px"}} onClick={()=>setExpandedTask(expanded?null:task.id)}>
+            {expanded?"Приховати":`📎 Ресурси (${taskResources.length})`}
+          </button>
+          <button style={{...S.outlineBtn, fontSize:"11px"}} onClick={()=>setShowAddResource(task.id)}>
+            + Додати
+          </button>
+        </div>
+        {expanded && (
+          <div style={{ marginTop:10 }}>
+            {taskResources.map((r,i) => (
+              <a key={i} href={r.url} target="_blank" rel="noreferrer"
+                style={{ display:"flex", alignItems:"center", gap:6, padding:"6px 0", color:"#c2185b", fontSize:"12px", textDecoration:"none", borderBottom:"1px solid #f8bbd0" }}>
+                {r.type==="test"?"🧪":"📖"} {r.title} ↗
+              </a>
+            ))}
+            {taskResources.length===0 && <div style={{ fontSize:"12px", color:"#ad1457", opacity:0.6 }}>Ресурси відсутні. Додай власні!</div>}
+          </div>
+        )}
+        {showAddResource===task.id && (
+          <div style={{ marginTop:10, background:"#fff0f7", borderRadius:10, padding:12 }}>
+            <div style={{ fontSize:"12px", fontWeight:"bold", marginBottom:8, color:"#c2185b" }}>Додати ресурс</div>
+            <input style={S.input} placeholder="Назва" value={newResource.title} onChange={e=>setNewResource(p=>({...p,title:e.target.value}))}/>
+            <input style={S.input} placeholder="Посилання (URL або опис файлу)" value={newResource.url} onChange={e=>setNewResource(p=>({...p,url:e.target.value}))}/>
+            <div style={{ display:"flex", gap:8 }}>
+              <button style={S.btn()} onClick={()=>addResource(task.id)}>Зберегти</button>
+              <button style={S.outlineBtn} onClick={()=>setShowAddResource(null)}>Скасувати</button>
+            </div>
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderToday = () => {
+    const pct = allTodayTasks.length ? Math.round(todayDone/allTodayTasks.length*100) : 0;
+    const dayNames = ["Понеділок","Вівторок","Середа","Четвер","П'ятниця","Субота","Неділя"];
+    return (
+      <div>
+        <div style={S.card}>
+          <div style={{ fontSize:"18px", fontWeight:"bold", color:"#c2185b" }}>{dayNames[todayDow]} 🌸</div>
+          <div style={{ fontSize:"12px", color:"#ad1457", marginTop:2 }}>{today.toLocaleDateString("uk-UA",{day:"numeric",month:"long",year:"numeric"})}</div>
+          <div style={S.progressBar}><div style={S.progressFill(pct)}/></div>
+          <div style={{ fontSize:"12px", color:"#c2185b" }}>Виконано: {todayDone} / {allTodayTasks.length} ({pct}%)</div>
+        </div>
+        {!reminderSet && (
+          <div style={{...S.card, background:"linear-gradient(135deg,#fce4ec,#f8bbd0)", border:"1.5px solid #f48fb1"}}>
+            <div style={{ fontSize:"13px", fontWeight:"bold", color:"#c2185b", marginBottom:6 }}>🔔 Нагадування про навчання</div>
+            <div style={{ fontSize:"12px", color:"#ad1457", marginBottom:10 }}>Постав будильник у телефоні, щоб не забути про заняття!</div>
+            <button style={S.btn()} onClick={()=>setReminderSet(true)}>✓ Нагадування встановлено!</button>
+          </div>
+        )}
+        <div style={S.sectionTitle}>📚 Завдання на сьогодні</div>
+        {allTodayTasks.length===0 && <div style={{...S.card, textAlign:"center", color:"#c2185b"}}>🎉 Сьогодні вихідний або всі завдання виконані!</div>}
+        {allTodayTasks.map(t=>renderTaskCard(t))}
+      </div>
+    );
+  };
+
+  const renderWeek = () => {
+    const dayNames = ["Пн","Вт","Ср","Чт","Пт","Сб","Нд"];
+    return (
+      <div>
+        <div style={S.sectionTitle}>🗓️ Розклад на тиждень</div>
+        {Object.entries(WEEK_SCHEDULE).map(([dow,day]) => {
+          const isToday = parseInt(dow)===todayDow;
+          return (
+            <div key={dow} style={{...S.card, border:isToday?"2px solid #e91e8c":"1px solid #fce4ec", background:isToday?"#fff0f7":"#fff"}}>
+              <div style={{ fontWeight:"bold", color:"#c2185b", marginBottom:8, display:"flex", justifyContent:"space-between" }}>
+                <span>{day.label} {isToday?"← сьогодні":""}</span>
+                <span style={{ fontSize:"11px", opacity:0.7 }}>{dayNames[parseInt(dow)]}</span>
+              </div>
+              {day.main.map(t => (
+                <div key={t.id} style={{ display:"flex", alignItems:"center", gap:8, padding:"6px 0", borderBottom:"1px solid #fce4ec" }}>
+                  <span style={{ fontSize:"16px" }}>{SUBJECTS[t.subject]?.emoji}</span>
+                  <div style={{ flex:1, fontSize:"13px" }}>
+                    <span style={{ fontWeight:"bold", color:SUBJECTS[t.subject]?.color }}>{SUBJECTS[t.subject]?.name}</span>
+                    {t.isReview && <span style={{ fontSize:"10px", color:"#ff80ab", marginLeft:4 }}>🔁</span>}
+                    <div style={{ fontSize:"12px", color:"#5d1040", marginTop:2 }}>{t.topic}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          );
+        })}
+      </div>
+    );
+  };
+
+  const renderCalendar = () => (
+    <div>
+      <div style={S.sectionTitle}>📊 Активність за 14 дней</div>
+      <div style={S.card}>
+        <div style={{ display:"flex", gap:4, flexWrap:"wrap" }}>
+          {calDays.map(d => {
+            const status = d.tasks.length===0?"noschool": d.done===d.tasks.length&&d.tasks.length>0?"done": d.done>0?"partial":"none";
+            const colors = { done:{bg:"#a5d6a7",color:"#1b5e20",border:"#81c784"}, partial:{bg:"#ffe082",color:"#6d4c00",border:"#ffd54f"}, none:{bg:"#ef9a9a",color:"#7f0000",border:"#ef5350"}, noschool:{bg:"#f8d7ea",color:"#ad1457",border:"#f48fb1"} };
+            const c = colors[status];
+            const isToday = d.key===todayKey;
+            return (
+              <div key={d.key} style={{ width:"13%", aspectRatio:"1", borderRadius:8, display:"flex", flexDirection:"column", alignItems:"center", justifyContent:"center", fontSize:"11px", fontWeight:"bold", background:c.bg, color:c.color, border:`${isToday?"2.5px":"1.5px"} solid ${isToday?"#e91e8c":c.border}` }}>
+                {d.label}
+                {d.tasks.length>0 && <div style={{ fontSize:"9px", marginTop:2 }}>{d.done}/{d.tasks.length}</div>}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ marginTop:12, display:"flex", gap:12, flexWrap:"wrap", fontSize:"11px" }}>
+          <span>🟢 Всі виконані</span><span>🟡 Частково</span><span>🔴 Не виконані</span><span>🩷 Вихідний</span>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderProgram = () => (
+    <div>
+      <div style={S.sectionTitle}>📋 Програма підготовки (5 тижнів)</div>
+      {COURSE_PROGRAM.map(course => (
+        <div key={course.subject} style={S.card}>
+          <div style={{ fontWeight:"bold", color:SUBJECTS[course.subject]?.color, fontSize:"16px", marginBottom:10 }}>
+            {SUBJECTS[course.subject]?.emoji} {SUBJECTS[course.subject]?.name}
+          </div>
+          {course.weeks.map(w => (
+            <div key={w.week} style={{ marginBottom:8, paddingLeft:12, borderLeft:`3px solid ${SUBJECTS[course.subject]?.color}` }}>
+              <div style={{ fontWeight:"bold", fontSize:"12px", color:"#c2185b" }}>Тиждень {w.week}</div>
+              {w.topics.map((t,i) => <div key={i} style={{ fontSize:"12px", color:"#5d1040", marginTop:2 }}>• {t}</div>)}
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const renderResources = () => (
+    <div>
+      <div style={S.sectionTitle}>🔗 Всі ресурси</div>
+      {Object.entries(RESOURCES).map(([sub, items]) => (
+        <div key={sub} style={S.card}>
+          <div style={{ fontWeight:"bold", color:SUBJECTS[sub]?.color, fontSize:"15px", marginBottom:8 }}>
+            {SUBJECTS[sub]?.emoji} {SUBJECTS[sub]?.name}
+          </div>
+          {items.map((r,i) => (
+            <a key={i} href={r.url} target="_blank" rel="noreferrer"
+              style={{ display:"flex", alignItems:"center", gap:6, padding:"7px 0", color:SUBJECTS[sub]?.color, fontSize:"13px", textDecoration:"none", borderBottom:"1px solid #fce4ec" }}>
+              {r.type==="test"?"🧪":"📖"} {r.title} ↗
+            </a>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+
+  const tabs = [
+    { id:"today",    label:"Сьогодні", emoji:"📅" },
+    { id:"week",     label:"Тиждень",  emoji:"🗓️" },
+    { id:"calendar", label:"Календар", emoji:"📊" },
+    { id:"program",  label:"Програма", emoji:"📋" },
+    { id:"resources",label:"Ресурси",  emoji:"🔗" },
+  ];
+
+  return (
+    <div style={S.app}>
+      <div style={S.header}>
+        <p style={{ fontSize:"22px", fontWeight:"bold", color:"#fff", letterSpacing:"0.5px" }}>🌸 НМТ Підготовка</p>
+        <p style={{ color:"#ffc4e1", fontSize:"13px", marginTop:2 }}>Твій особистий план навчання</p>
+        <div style={S.tabs}>
+          {tabs.map(t => (
+            <button key={t.id} style={S.tab(activeTab===t.id)} onClick={()=>setActiveTab(t.id)}>
+              {t.emoji} {t.label}
+            </button>
+          ))}
+        </div>
+      </div>
+      <div style={S.content}>
+        {activeTab==="today"     && renderToday()}
+        {activeTab==="week"      && renderWeek()}
+        {activeTab==="calendar"  && renderCalendar()}
+        {activeTab==="program"   && renderProgram()}
+        {activeTab==="resources" && renderResources()}
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>
